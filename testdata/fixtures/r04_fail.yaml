@@ -1,0 +1,18 @@
+service: search-api
+strategy: canary
+owner: search-team
+channel: "#search-ops"
+steps:
+  - traffic: 25
+    bake: ""
+  - traffic: 75
+    bake: 15m
+  - traffic: 100
+    bake: 20m
+gates:
+  - metric: search_errors
+    threshold: "< 1"
+rollback:
+  condition: "search_errors >= 1"
+  threshold: "1"
+  command: "kubectl rollout undo deployment/search-api"

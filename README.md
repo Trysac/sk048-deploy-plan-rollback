@@ -1,55 +1,38 @@
 # deploy-plan-rollback
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/Trysac/sk048-deploy-plan-rollback.svg)](https://pkg.go.dev/github.com/Trysac/sk048-deploy-plan-rollback)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/sk048-deploy-plan-rollback/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/sk048-deploy-plan-rollback/actions/workflows/ci.yml)
-
-Generate and validate canary or blue/green deployment plans with traffic steps, metric gates, bake times and explicit rollback criteria, including database migration order. File-only
-
-## Problem
-
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+This utility generates, validates, and renders progressive canary or blue/green deployment plans. It ensures plans contain traffic steps, metric gates, bake times, database migration ordering, and explicit rollback criteria.
 
 ## Install
 
-```sh
-go get github.com/Trysac/sk048-deploy-plan-rollback
+```bash
+go install github.com/Trysac/sk048-deploy-plan-rollback/cmd/deployplan@latest
 ```
-
-Requires Go 1.23 or newer. No dependencies outside the standard library.
 
 ## Usage
 
 ```go
-package main
+import "github.com/Trysac/sk048-deploy-plan-rollback/pkg/deployplanrollback"
 
-import (
-	"errors"
-	"fmt"
-
-	"github.com/Trysac/sk048-deploy-plan-rollback"
-)
-
-func main() {
-	// Normalize trims surrounding whitespace and lower-cases the text.
-	out, _ := deployplanrollback.Normalize("  Hello World ")
-	fmt.Println(out) // -> "hello world"
-
-	// Blank input is rejected explicitly instead of returning an empty string.
-	if _, err := deployplanrollback.Normalize("   "); errors.Is(err, deployplanrollback.ErrBlank) {
-		fmt.Println("rejected:", err)
-	}
-}
+yamlText, _ := deployplanrollback.GenerateTemplate("canary", "payments-api")
+plan, _ := deployplanrollback.ParseYAML([]byte(yamlText))
+report := deployplanrollback.Validate(plan, "deploy-plan.yaml")
+fmt.Println(report.Service, report.Strategy, report.Valid, len(report.Findings))
 ```
 
-## Documentation
+## Public API Summary
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+- `GenerateTemplate(strategy, service)`: Returns a YAML string skeleton.
+- `ParseYAML([]byte)`: Returns a `Plan` struct or error.
+- `Validate(plan, filename)`: Returns validation findings (rules SK048-R01 to SK048-R08).
 
-## License
+## Why not Argo Rollouts or Flagger
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+While robust, those tools require complex Kubernetes operators and runtime dependencies. This utility is a zero-dependency, file-only Go library for CI-time validation, making it suitable for lightweight release checklists where execution is handled by human operators or external scripts.
+
+## Exit codes
+
+- `0`: Plan is valid with no findings.
+- `1`: Validation findings detected (rules SK048-R01 through SK048-R08).
+- `2`: Usage error, unreadable file, or malformed YAML input.
+
+See [docs/SECURITY.md](docs/SECURITY.md) for the threat model.

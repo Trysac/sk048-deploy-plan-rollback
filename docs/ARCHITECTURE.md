@@ -1,30 +1,13 @@
 # Architecture
 
-## Purpose
+## Overview
 
-`github.com/Trysac/sk048-deploy-plan-rollback` is a small, dependency-free Go library: Generate and validate canary or blue/green deployment plans with traffic steps, metric gates, bake times and explicit rollback criteria, including database migration order. File-only
+`deploy-plan-rollback` is a deterministic, zero-dependency Go library and CLI that generates, validates, and renders progressive deployment plans.
 
-## Shape
+## Components
 
-```text
-caller code --> package deployplanrollback (repository root)
-                    |
-                    +-- pure functions, no I/O, no global mutable state
-                    +-- internal/ (optional private helpers)
-```
-
-- **Public API**: every exported identifier of the root package. Unexported identifiers and
-  `internal/` packages may change without a major version.
-- **Errors**: invalid input returns an error; exported sentinel errors (such as `ErrBlank`) let
-  callers branch with `errors.Is`. The library never panics on input, prints or exits.
-- **Side effects**: none. If a feature needs I/O, accept an interface (`io.Reader` or a small
-  custom one) instead of opening resources, and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/check` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
-
-## Decisions
-
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+1. **Parser**: Implements `ParseYAML` with an enforced `MaxInputBytes` (1 MiB) limit. It converts block-structured YAML into `Plan`, `Step`, `Gate`, `Rollback`, and `Migration` structs.
+2. **Validator**: A pure function implementation of rules `SK048-R01` through `SK048-R08`. It sorts findings deterministically by `(Rule, Line, Message)`.
+3. **Renderer**: Implements `RenderChecklist`, `FormatValidationJSON`, and `FormatValidationMarkdown` for consistent output.
+4. **CLI**: Wrappers `deployplan` and `deploy-plan-rollback` that execute validation and rendering, returning standard exit codes.
+5. **Skill Packs**: Contains `skill/deploy-plan-rollback` (Lite) and `pro/deploy-plan-rollback` (Pro) which provide standalone `awk` scripts for rule validation without needing the Go binary.

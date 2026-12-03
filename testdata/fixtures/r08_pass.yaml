@@ -1,0 +1,18 @@
+service: ledger-api
+strategy: canary
+owner: ledger-team
+channel: "#ledger-ops"
+steps:
+  - traffic: 15
+    bake: 10m
+  - traffic: 50
+    bake: 15m
+  - traffic: 100
+    bake: 20m
+gates:
+  - metric: error_rate
+    threshold: "< 0.01"
+rollback:
+  condition: "error_rate >= 0.01"
+  threshold: "1%"
+  command: "kubectl rollout undo deployment/ledger-api"

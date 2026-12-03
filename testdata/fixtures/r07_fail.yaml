@@ -1,0 +1,16 @@
+service: notify-api
+strategy: canary
+steps:
+  - traffic: 30
+    bake: 10m
+  - traffic: 70
+    bake: 15m
+  - traffic: 100
+    bake: 20m
+gates:
+  - metric: queue_lag_seconds
+    threshold: "< 10"
+rollback:
+  condition: "queue_lag_seconds >= 10"
+  threshold: "10s"
+  command: "kubectl rollout undo deployment/notify-api"

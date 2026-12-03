@@ -1,0 +1,18 @@
+service: payments-api
+strategy: canary
+owner: sres
+channel: "#deployments"
+steps:
+  - name: step-1
+    traffic: 10
+    bake: 10m
+  - name: step-2
+    traffic: 50
+    bake: 15m
+  - name: step-3
+    traffic: 100
+    bake: 30m
+gates:
+  - name: error-rate
+    metric: http_5xx_ratio
+    threshold: "< 0.01"

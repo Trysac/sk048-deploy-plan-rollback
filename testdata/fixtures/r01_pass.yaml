@@ -1,0 +1,26 @@
+service: payments-api
+strategy: canary
+owner: sres
+channel: "#deployments"
+steps:
+  - name: step-1
+    traffic: 5
+    bake: 10m
+  - name: step-2
+    traffic: 25
+    bake: 15m
+  - name: step-3
+    traffic: 50
+    bake: 15m
+  - name: step-4
+    traffic: 100
+    bake: 30m
+gates:
+  - name: error-rate
+    metric: http_5xx_ratio
+    threshold: "< 0.01"
+rollback:
+  condition: "http_5xx_ratio >= 0.01 for 5m"
+  threshold: "1%"
+  command: "kubectl rollout undo deployment/payments-api"
+  owner: sres
