@@ -1,0 +1,19 @@
+service: auth-service
+strategy: bluegreen
+owner: security-team
+channel: "#auth-releases"
+steps:
+  - name: smoke-green
+    traffic: 0
+    bake: 10m
+  - name: cutover-green
+    traffic: 100
+    bake: 30m
+gates:
+  - metric: auth_failures_ratio
+    threshold: "< 0.005"
+rollback:
+  condition: "auth_failures_ratio >= 0.005"
+  threshold: "0.5%"
+  command: "kubectl patch svc auth-service -p '{\"spec\":{\"selector\":{\"slot\":\"blue\"}}}'"
+  reverse_switchback: "Keep blue slot scaled for 60m and route selector back to blue"

@@ -1,0 +1,22 @@
+service: billing-api
+strategy: canary
+owner: billing-team
+channel: "#billing-ops"
+steps:
+  - traffic: 25
+    bake: 10m
+  - traffic: 75
+    bake: 15m
+  - traffic: 100
+    bake: 20m
+gates:
+  - metric: db_errors
+    threshold: "< 0.001"
+rollback:
+  condition: "db_errors >= 0.001"
+  threshold: "0.1%"
+  command: "kubectl rollout undo deployment/billing-api"
+migrations:
+  - id: 002_drop_legacy_col
+    statement: "ALTER TABLE invoices DROP COLUMN legacy_tax"
+    pattern: expand-contract

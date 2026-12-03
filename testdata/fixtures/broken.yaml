@@ -1,0 +1,5 @@
+service: broken-api
+strategy: canary
+  invalid_indent_outside_section
+steps:
+  - traffic: not-a-number

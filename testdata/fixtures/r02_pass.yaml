@@ -1,0 +1,18 @@
+service: orders-api
+strategy: canary
+owner: orders-team
+channel: "#orders-release"
+steps:
+  - traffic: 20
+    bake: 10m
+  - traffic: 60
+    bake: 15m
+  - traffic: 100
+    bake: 20m
+gates:
+  - metric: latency_p99_ms
+    threshold: "< 200"
+rollback:
+  condition: "latency_p99_ms >= 200"
+  threshold: "200ms"
+  command: "kubectl rollout undo deployment/orders-api"

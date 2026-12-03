@@ -1,0 +1,18 @@
+service: catalog-api
+strategy: canary
+owner: catalog-team
+channel: "#catalog-ops"
+steps:
+  - traffic: 10
+    bake: 10m
+  - traffic: 80
+    bake: 15m
+  - traffic: 100
+    bake: 20m
+gates:
+  - metric: error_ratio
+    threshold: "< 0.005"
+rollback:
+  condition: "error_ratio >= 0.005"
+  threshold: "0.5%"
+  command: "kubectl rollout undo deployment/catalog-api"
